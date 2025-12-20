@@ -199,7 +199,7 @@ Each engine is intentionally **explicit**.
 If you want something to run, you run it directly.
 
 
-## 8. What This Is *Not*
+## 8. What This Is Not
 
 * Not a UI tool
 * Not a growth-hacking scraper
