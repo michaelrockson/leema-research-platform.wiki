@@ -55,7 +55,7 @@ This project exists to make problem discovery:
 
 The system runs as **pipelines**, not scripts.
 
-### The flow looks like this:
+##### The flow looks like this:
 
 1. **Ingress**
 
