@@ -1,18 +1,14 @@
 # Reddit Problem Discovery Service Wiki
 
-# 1. What This Project Actually Is
+## 1. What This Project Actually Is
 
 This is not a Reddit scraper.
 
-This is a backend-first, composable problem-discovery system that works specifically with Reddit as the single input source. It turns noisy Reddit discussions into validated, reusable problem insights.
+This is a **problem discovery system**.
 
-The goal:
-> Turn noisy Reddit discussions into validated, reproducible problem insights that teams can act on.
+The goal is simple:
 
-Who this is built for:
-- Founders looking for market problems
-- Developers doing idea research
-- Researchers studying real user pain
+> Turn noisy Reddit discussions into **validated, reusable problem insights**.
 
 Instead of manually scrolling subreddits hoping to “notice” something interesting, this service:
 
@@ -30,60 +26,103 @@ This is built for:
 
 If you’re tired of “idea vibes” and want **repeatable problem discovery**, this is for you.
 
-# 2. The Problem This Solves
+## 2. The Problem This Solves
 
-Manual Reddit research is slow, inconsistent and hard to scale. High-signal issues are scattered across posts and nested comment threads, and it's hard to tell what is recurring, actionable, or just a one-off rant.
+Manual Reddit research breaks down fast.
 
-This system automates:
-- Data acquisition from configured subreddits
-- Signal filtering and sentiment/heuristic analysis
-- LLM-backed validation to decide whether something is a real problem
-- Packaging of validated findings into structured briefs for storage or delivery
+You:
 
+* Read dozens of posts
+* Forget half of them
+* Can’t tell if something is a one-off rant or a real recurring issue
+* Have no system to store or compare findings later
 
-# 3. High-level flow (Input / Process / Output)
+High-signal problems **exist**, but they’re:
 
-The project is easiest to reason about as three layers:
+* Spread across posts and comments
+* Buried under memes, jokes, and edge cases
+* Hard to validate consistently
 
-- Input (acquisition)
-  - Pull posts + comments from configured subreddits via the Reddit API
-  - Implemented by `clients/reddit_client.py`, `services/ingress/`, and `engines/ingress.py`
+This project exists to make problem discovery:
 
-- Process (analysis & validation)
-  - Clean and filter text, run sentiment and heuristic checks and ask an LLM (Gemini) to evaluate candidate problems
-  - Implemented by `pipelines/`, `services/core/` and `engines/core.py`
-
-- Output (delivery)
-  - Persist curated briefs to the local database, optionally render and email HTML summaries and (optionally) sync to Notion
-  - Implemented by `services/egress/`, `engines/egress.py`, `database/`, and `utils/templates/`
+* Systematic
+* Repeatable
+* Extensible
+* Automatable
 
 
-# 4. Architecture Philosophy
+## 3. How the System Thinks (High Level)
 
-- Backend-first and composable: small services and pipelines that can be replaced or extended independently.
-- Deterministic pipelines: LLMs are evaluators that help judge candidate problems, not free-form generators that make final product decisions.
-- Clear responsibilities: clients handle API calls, services contain business logic, pipelines orchestrate data flow, engines run the jobs.
+The system runs as **pipelines**, not scripts.
+
+### The flow looks like this:
+
+1. **Ingress**
+
+   * Pull posts + comments from selected subreddits
+   * Auth handled properly via OAuth
+   * No scraping hacks
+
+2. **Process**
+
+   * Clean text
+   * Filter obvious noise
+   * Run sentiment + heuristic checks
+
+3. **Validate**
+
+   * Send candidate problems to an LLM (Gemini)
+   * Ask structured questions:
+
+     * Is this a real problem?
+     * Is it recurring?
+     * Is it actionable?
+
+4. **Egress**
+
+   * Structured results not raw text dumps (still in the works)
+   * Ready for Notion, DBs, dashboards or ranking systems
+
+Nothing here is “one-off”.
+Everything is designed so you can:
+
+* Swap components
+* Add new validators
+* Extend outputs later
 
 
-# 5. Project structure (how it maps to the layers)
+## 4. Architecture Philosophy
 
-- `clients/` thin wrappers for external APIs (Reddit, Gemini)
-- `services/ingress/` Reddit-specific ingestion and higher-level acquisition logic
-- `pipelines/` step-by-step data processing flows (sentiment, filters, summarization)
-- `services/core/` core business logic and LLM validation
-- `services/egress/`  delivery logic (email rendering, storage, optional Notion)
-- `engines/`  runnable entrypoints: `ingress.py`, `core.py`, `egress.py`
-- `database/`  SQLAlchemy models & persistence
-- `utils/` helpers, logging, templates (`utils/templates/card.html`)
+This project follows a few hard rules:
+
+* **Backend-first**
+* **Composable services**
+* **Deterministic pipelines**
+* **LLMs are evaluators, not decision-makers**
+
+LLMs are used to *judge*, not to freestyle.
+
+Each responsibility lives in the right place:
+
+* Clients talk to external APIs
+* Services contain business logic
+* Pipelines orchestrate flow
+* Engines run things
+
+If something breaks, you know **where** and **why**.
 
 
-# 6. Tech stack
-- Python 3.11+
-- Reddit API (OAuth)
-- Gemini (Google LLM) client
-- SQLAlchemy
-- Jinja2 for email templates
-- SMTP example using Gmail (app password)
+## 5. Project Structure (Why It’s Laid Out This Way)
+
+```
+clients/     -> Thin API wrappers (Reddit, Gemini)
+engines/     -> Runnable entry points (what you actually execute)
+services/    -> Core logic (where thinking happens)
+pipelines/   -> Step-by-step data processing flows
+database/    -> Models + DB setup (SQLAlchemy)
+utils/       -> Shared helpers, logging
+config/      -> System Settings
+```
 
 This layout exists so:
 
@@ -91,71 +130,115 @@ This layout exists so:
 * Each part can be tested independently
 * New agents or pipelines don’t break existing ones
 
-# 7. Environment Variables
 
-Required (minimum to run Reddit ingestion + validation):
-- REDDIT_CLIENT_ID
-- REDDIT_CLIENT_SECRET
-- REDDIT_USER_AGENT
-- GEMINI_API_KEY
+## 6. Tech Stack (Only What Matters)
 
-Optional / output-related:
-- NOTION_API_KEY  (Notion sync is present but under review)
-- NOTION_DB_ID
-- EMAIL_ADDRESS
-- EMAIL_APP_PASSWORD  (Gmail app password recommended)
-- RECIPIENT_ADDRESS
+* **Python 3.11+** — modern, stable, async-friendly
+* **Reddit API (OAuth)** — official, not scraped
+* **Gemini (Google LLM)** — problem validation
+* **SQLAlchemy** — models and persistence
+* **Structured logging** — observability over print spam
+* **Env-based config** — no secrets in code
 
-Security: use a secrets manager for production and never commit secrets to source control.
+Nothing exotic. Nothing trendy for the sake of it.
 
 
-# 8. How to run (Windows quick start)
+## 7. Running the Project
 
-1) Create & activate venv
+### Prerequisites
 
-```powershell
+* Python 3.11+
+* Reddit API credentials
+* Gemini API key
+
+### Setup
+
+```bash
+git clone https://github.com/[your-username]/Reddit-Problem-Discovery-Service.git
+cd Reddit-Problem-Discovery-Service
+```
+
+```bash
 python -m venv .venv
-.\.venv\Scripts\activate
+.\.venv\Scripts\activate   # Windows
 pip install -r requirements.txt
 ```
 
-2) Copy env file
+Copy env vars:
 
-```powershell
-copy .env.example .env
+```bash
+cp .env.example .env
 ```
 
-3) Run engines in order (example)
+Required variables:
 
-```powershell
-python engines\ingress.py
-python engines\core.py
-python engines\egress.py
+```
+REDDIT_CLIENT_ID
+REDDIT_CLIENT_SECRET
+REDDIT_USER_AGENT
+GEMINI_API_KEY
+NOTION_API_KEY
+NOTION_DB_ID
+EMAIL_ADDRESS
+EMAIL_APP_PASSWORD
+RECIPIENT_ADDRESS
 ```
 
+> Keep secrets out of version control.
+> Production = secrets manager, always.
 
-# 9. Notes & current limitations
-- The codebase is explicitly focused on Reddit; other platforms are not implemented.
-- Notion sync exists in the code but is marked as "under review" in `services/egress/egress_service.py` treat it as optional and disabled until validated.
-- `utils/templates/card.html` is required by the email renderer; missing templates will raise at runtime.
-- SMTP example uses Gmail; use an app password and secure account settings.
+### Run an Engine
 
+Example: ingress.py
 
-# 10. Migration / refactor suggestion (non-breaking)
-If you want clearer folder names (e.g., `input/`, `process/`, `output/`) without breaking imports, follow a shim-based approach:
+```bash
+python engines/ingress.py
+```
 
-1. Create new packages `input/`, `process/`, `output/` with `__init__.py` that re-export the existing modules (thin compatibility shims).
-2. Update new code to import from `input`, `process`, `output` gradually.
-3. Run tests/lint and update remaining imports incrementally.
-
-This keeps runtime stable and avoids a single large rename.
+Each engine is intentionally **explicit**.
+If you want something to run, you run it directly.
 
 
-# 11. Contributing
-PRs welcome. Good contributions:
-- Improve signal quality and filters
-- Harden Notion and email egress (make optional at runtime)
-- Add unit tests for pipelines and services
-- Add a scheduler/CLI wrapper for automated runs
+## 8. What This Is Not
 
-When opening a PR, include tests or a short demo showing the change.
+* Not a UI tool
+* Not a growth-hacking scraper
+* Not an “AI generates business ideas” toy
+
+This is **infrastructure** for discovering problems not pitching solutions.
+
+
+## 9. What I Learned Building This
+
+* How to design backend systems that don’t collapse as they grow
+* How to treat LLMs as *components*, not magic
+* How to structure long-running ingestion workflows
+* How to integrate third-party APIs safely
+* How to build systems meant to be extended, not rewritten
+
+This project is more about **systems thinking** than Reddit itself.
+
+
+## 10. Contributing
+
+PRs are welcome if they:
+
+* Improve signal quality
+* Improve extensibility
+* Add tests or examples
+* Push the system forward (not sideways)
+
+If you open a PR:
+
+* Include tests **or**
+* Include a short demo showing the change
+
+No drive-by PRs.
+
+
+## 11. Why This Exists (Final Note)
+
+This project exists because **good ideas come from understanding pain** not brainstorming.
+
+Reddit already has the data.
+This system just makes it usable.
