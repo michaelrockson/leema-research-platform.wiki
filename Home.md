@@ -109,7 +109,7 @@ Optional / output-related:
 Security: use a secrets manager for production and never commit secrets to source control.
 
 
-## 8. How to run (Windows quick start)
+# 8. How to run (Windows quick start)
 
 1) Create & activate venv
 
@@ -134,14 +134,14 @@ python engines\egress.py
 ```
 
 
-## 9. Notes & current limitations
+# 9. Notes & current limitations
 - The codebase is explicitly focused on Reddit; other platforms are not implemented.
 - Notion sync exists in the code but is marked as "under review" in `services/egress/egress_service.py` treat it as optional and disabled until validated.
 - `utils/templates/card.html` is required by the email renderer; missing templates will raise at runtime.
 - SMTP example uses Gmail; use an app password and secure account settings.
 
 
-## 10. Migration / refactor suggestion (non-breaking)
+# 10. Migration / refactor suggestion (non-breaking)
 If you want clearer folder names (e.g., `input/`, `process/`, `output/`) without breaking imports, follow a shim-based approach:
 
 1. Create new packages `input/`, `process/`, `output/` with `__init__.py` that re-export the existing modules (thin compatibility shims).
@@ -151,7 +151,7 @@ If you want clearer folder names (e.g., `input/`, `process/`, `output/`) without
 This keeps runtime stable and avoids a single large rename.
 
 
-## 11. Contributing
+# 11. Contributing
 PRs welcome. Good contributions:
 - Improve signal quality and filters
 - Harden Notion and email egress (make optional at runtime)
