@@ -4,11 +4,13 @@
 
 This is not a Reddit scraper.
 
-This is a **problem discovery system**.
+This is a **Reddit-focused problem discovery system**.
 
 The goal is simple:
 
 > Turn noisy Reddit discussions into **validated, reusable problem insights**.
+
+This repository and its documentation have been updated to make one thing explicit: the agent is built specifically for Reddit sources (posts + comments). All pipeline code, clients and services are organized around that scope.
 
 Instead of manually scrolling subreddits hoping to “notice” something interesting, this service:
 
@@ -16,7 +18,7 @@ Instead of manually scrolling subreddits hoping to “notice” something intere
 * Filters out low-signal content
 * Analyzes sentiment and intent
 * Uses an LLM to decide: *“Is this actually a real problem or just noise?”*
-* Outputs structured data you can store, rank, and reuse later
+* Outputs structured data you can store and reuse later
 
 This is built for:
 
@@ -24,7 +26,7 @@ This is built for:
 * Developers doing idea research
 * Researchers studying real user pain
 
-If you’re tired of “idea vibes” and want **repeatable problem discovery**, this is for you.
+If you’re tired of “idea vibes” and want **repeatable problem discovery** this is for you.
 
 ## 2. The Problem This Solves
 
@@ -55,33 +57,31 @@ This project exists to make problem discovery:
 
 The system runs as **pipelines**, not scripts.
 
-### The flow looks like this:
+### The flow looks like this (explicit Reddit scope):
 
-1. **Ingress**
+1. **Input (Ingress / Collectors)**
 
-   * Pull posts + comments from selected subreddits
-   * Auth handled properly via OAuth
-   * No scraping hacks
+   * Collect posts + comments from selected subreddits using the Reddit API (OAuth)
+   * Authenticate via proper Reddit OAuth flows
+   * Collectors are thin and focused (no scraping hacks)
 
-2. **Process**
+2. **Process (Cleaning, Heuristics, Validation)**
 
-   * Clean text
-   * Filter obvious noise
-   * Run sentiment + heuristic checks
+   * Normalize and clean text
+   * Filter obvious noise (low-signal posts, bots, cross-post spam)
+   * Run sentiment analysis and lightweight heuristics
+   * Produce candidate problem objects for validation
 
-3. **Validate**
+3. **Validate (LLM + Rules)**
 
-   * Send candidate problems to an LLM (Gemini)
-   * Ask structured questions:
+   * Send candidates to the LLM (Gemini) with structured prompts
+   * Ask: Is this a real problem? Is it actionable?
+   * Combine LLM answers with deterministic checks to form a final validation
 
-     * Is this a real problem?
-     * Is it recurring?
-     * Is it actionable?
+4. **Output (Egress / Storage / Exporters)**
 
-4. **Egress**
-
-   * Structured results not raw text dumps (still in the works)
-   * Ready for Notion, DBs, dashboards or ranking systems
+   * Store structured results (DB, Notion or other sinks)
+   * Prepare exports for or human review
 
 Nothing here is “one-off”.
 Everything is designed so you can:
@@ -98,9 +98,7 @@ This project follows a few hard rules:
 * **Backend-first**
 * **Composable services**
 * **Deterministic pipelines**
-* **LLMs are evaluators, not decision-makers**
-
-LLMs are used to *judge*, not to freestyle.
+* **LLMs are evaluators and not decision-makers**
 
 Each responsibility lives in the right place:
 
@@ -114,36 +112,33 @@ If something breaks, you know **where** and **why**.
 
 ## 5. Project Structure (Why It’s Laid Out This Way)
 
+The project is intentionally organized around three conceptual layers: Input, Process, Output. In the repository these map to the existing folders but the README and the codebase use names like `ingress`, `pipelines`, `egress` and `services`. Below is a practical mapping and current locations:
+
 ```
-clients/     -> Thin API wrappers (Reddit, Gemini)
-engines/     -> Runnable entry points (what you actually execute)
-services/    -> Core logic (where thinking happens)
-pipelines/   -> Step-by-step data processing flows
-database/    -> Models + DB setup (SQLAlchemy)
+clients/     -> API adapters (reddit_client.py, gemini_client.py)  [Input-layer adapters]
+services/    -> Business logic (core_service.py, reddit_service.py) [Processing + validation]
+pipelines/   -> Orchestrated steps (ingress_pipeline.py, sentiment_pipeline.py) [Processing pipelines]
+engines/     -> Runnable entry points (ingress.py, egress.py) [Top-level orchestrators / runners]
+database/    -> Models + DB setup (SQLAlchemy) [Output storage]
 utils/       -> Shared helpers, logging
 config/      -> System Settings
 ```
 
-This layout exists so:
+Why this mapping? It keeps thin API code in `clients/`, the reasoning and validation in `services/` and `pipelines/`, and final storage/export logic in `egress`/`database/`.
 
-* You don’t end up with god-scripts
-* Each part can be tested independently
-* New agents or pipelines don’t break existing ones
 
 
 ## 6. Tech Stack (Only What Matters)
 
-* **Python 3.11+** — modern, stable, async-friendly
-* **Reddit API (OAuth)** — official, not scraped
-* **Gemini (Google LLM)** — problem validation
-* **SQLAlchemy** — models and persistence
-* **Structured logging** — observability over print spam
-* **Env-based config** — no secrets in code
-
-Nothing exotic. Nothing trendy for the sake of it.
+* **Python 3.11+**  modern, stable, async-friendly
+* **Reddit API (OAuth)**  official, not scraped (explicit)
+* **Gemini (Google LLM)** problem validation
+* **SQLAlchemy** models and persistence
+* **Structured logging**  observability over print spam
+* **Env-based config**  no secrets in code
 
 
-## 7. Running the Project
+## 7. Running the Project (Reddit-focused notes)
 
 ### Prerequisites
 
@@ -151,52 +146,50 @@ Nothing exotic. Nothing trendy for the sake of it.
 * Reddit API credentials
 * Gemini API key
 
-### Setup
+### Setup (Windows note)
 
-```bash
-git clone https://github.com/[your-username]/Reddit-Problem-Discovery-Service.git
-cd Reddit-Problem-Discovery-Service
-```
-
-```bash
+```powershell
+git clone https://github.com/[your-username]/Market-Scouting-AI-Agent.git
+cd Market-Scouting-AI-Agent
 python -m venv .venv
-.\.venv\Scripts\activate   # Windows
+.\.venv\Scripts\Activate.ps1   # PowerShell
+# or
+.\.venv\Scripts\activate       # cmd.exe
 pip install -r requirements.txt
 ```
 
-Copy env vars:
+Copy env vars (Windows `cmd.exe`):
 
-```bash
-cp .env.example .env
+```cmd
+copy .env.example .env
 ```
 
-Required variables:
+Required variables (see `config/settings.py`):
 
 ```
 REDDIT_CLIENT_ID
 REDDIT_CLIENT_SECRET
 REDDIT_USER_AGENT
 GEMINI_API_KEY
-NOTION_API_KEY
-NOTION_DB_ID
-EMAIL_ADDRESS
-EMAIL_APP_PASSWORD
-RECIPIENT_ADDRESS
+NOTION_API_KEY (optional)
+NOTION_DB_ID (optional)
+EMAIL_ADDRESS 
+EMAIL_APP_PASSWORD 
+RECIPIENT_ADDRESS 
 ```
 
 > Keep secrets out of version control.
 > Production = secrets manager, always.
 
-### Run an Engine
+### Run these Engines in Order (example)
 
-Example: ingress.py
-
-```bash
-python engines/ingress.py
+```cmd
+python engines\ingress.py
+python engines\core.py
+python engines\egress.py
 ```
 
-Each engine is intentionally **explicit**.
-If you want something to run, you run it directly.
+Each engine is intentionally **explicit**. If you want something to run, you run it directly.
 
 
 ## 8. What This Is Not
@@ -208,18 +201,7 @@ If you want something to run, you run it directly.
 This is **infrastructure** for discovering problems not pitching solutions.
 
 
-## 9. What I Learned Building This
-
-* How to design backend systems that don’t collapse as they grow
-* How to treat LLMs as *components*, not magic
-* How to structure long-running ingestion workflows
-* How to integrate third-party APIs safely
-* How to build systems meant to be extended, not rewritten
-
-This project is more about **systems thinking** than Reddit itself.
-
-
-## 10. Contributing
+## 9. Contributing
 
 PRs are welcome if they:
 
@@ -235,8 +217,7 @@ If you open a PR:
 
 No drive-by PRs.
 
-
-## 11. Why This Exists (Final Note)
+## 10. Why This Exists (Final Note)
 
 This project exists because **good ideas come from understanding pain** not brainstorming.
 
