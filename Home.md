@@ -105,60 +105,56 @@ Each responsibility lives in the right place:
 * Clients talk to external APIs
 * Services contain business logic
 * Pipelines orchestrate flow
-* Engines run things
 
 If something breaks, you know **where** and **why**.
 
 
 ## 5. Project Structure (Why It’s Laid Out This Way)
 
-The project is intentionally organized around three conceptual layers: Input, Process, Output. In the repository these map to the existing folders but the README and the codebase use names like `ingress`, `pipelines`, `egress` and `services`. Below is a practical mapping and current locations:
+The project is intentionally organized around three conceptual layers: Input, Process, Output.
 
 ```
-clients/     -> API adapters (reddit_client.py, gemini_client.py)  [Input-layer adapters]
-services/    -> Business logic (core_service.py, reddit_service.py) [Processing + validation]
-pipelines/   -> Orchestrated steps (ingress_pipeline.py, sentiment_pipeline.py) [Processing pipelines]
-engines/     -> Runnable entry points (ingress.py, egress.py) [Top-level orchestrators / runners]
-database/    -> Models + DB setup (SQLAlchemy) [Output storage]
-utils/       -> Shared helpers, logging
+agent.py     -> Main orchestrator and background scheduler
+clients/     -> API adapters (reddit_client.py, gemini_client.py)
+services/    -> Business logic (core_service.py, ingress_service.py)
+pipelines/   -> Orchestrated steps (ingress_pipeline.py, core_pipeline.py)
+handlers/    -> High-level data handlers (reddit_handler.py)
+database/    -> Models + DB setup (SQLAlchemy)
+utils/       -> Shared helpers, logging, templates
 config/      -> System Settings
 ```
 
-Why this mapping? It keeps thin API code in `clients/`, the reasoning and validation in `services/` and `pipelines/`, and final storage/export logic in `egress`/`database/`.
-
-
+Why this mapping? It keeps thin API code in `clients/`, the reasoning and validation in `services/` and `pipelines/`, and final storage/export logic in `services/egress_service.py`.
 
 ## 6. Tech Stack (Only What Matters)
 
-* **Python 3.11+**  modern, stable, async-friendly
-* **Reddit API (OAuth)**  official, not scraped (explicit)
-* **Gemini (Google LLM)** problem validation
-* **SQLAlchemy** models and persistence
-* **Structured logging**  observability over print spam
-* **Env-based config**  no secrets in code
+*   **Python 3.11+**
+*   **Reddit API (OAuth)**
+*   **Gemini (Google LLM)** - Curator Agent validation
+*   **SQLAlchemy** - Database persistence
+*   **APScheduler** - Background task scheduling
+*   **Structured logging**
+*   **Env-based config**
 
-
-## 7. Running the Project (Reddit-focused notes)
+## 7. Running the Project
 
 ### Prerequisites
 
-* Python 3.11+
-* Reddit API credentials
-* Gemini API key
+*   Python 3.11+
+*   Reddit API credentials
+*   Gemini API key
 
 ### Setup (Windows note)
 
 ```powershell
-git clone https://github.com/[your-username]/Market-Scouting-AI-Agent.git
-cd Market-Scouting-AI-Agent
+git clone https://github.com/rocksoncodes/Reddit-PainPoint-Service.git
+cd Reddit-PainPoint-Service
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1   # PowerShell
-# or
-.\.venv\Scripts\activate       # cmd.exe
+.\.venv\Scripts\activate       # cmd.exe or PowerShell
 pip install -r requirements.txt
 ```
 
-Copy env vars (Windows `cmd.exe`):
+Copy env vars:
 
 ```cmd
 copy .env.example .env
@@ -181,21 +177,19 @@ RECIPIENT_ADDRESS
 > Keep secrets out of version control.
 > Production = secrets manager, always.
 
-### Run these Engines in Order (example)
+### Run the Agent
+
+The main entry point is the scheduler:
 
 ```cmd
-python engines\ingress.py
-python engines\core.py
-python engines\egress.py
+python agent.py
 ```
 
-Each engine is intentionally **explicit**. If you want something to run, you run it directly.
+This will start the background process that runs the full discovery pipeline every 2 weeks. For manual runs or testing, you can execute individual pipeline functions via Python.
 
 
 ## 8. What This Is Not
 
-* Not a UI tool
-* Not a growth-hacking scraper
 * Not an “AI generates business ideas” toy
 
 This is **infrastructure** for discovering problems not pitching solutions.
