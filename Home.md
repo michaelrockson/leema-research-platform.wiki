@@ -55,7 +55,7 @@ This project exists to make problem discovery:
 
 ## 3. How the System Thinks (High Level)
 
-The system runs as **pipelines**, not scripts.
+The system runs as **controllers**, not procedural scripts.
 
 ### The flow looks like this (explicit Reddit scope):
 
@@ -97,14 +97,14 @@ This project follows a few hard rules:
 
 * **Backend-first**
 * **Composable services**
-* **Deterministic pipelines**
+* **Deterministic controllers**
 * **LLMs are evaluators and not decision-makers**
 
 Each responsibility lives in the right place:
 
 * Clients talk to external APIs
 * Services contain business logic
-* Pipelines orchestrate flow
+* Controllers orchestrate flow
 
 If something breaks, you know **where** and **why**.
 
@@ -115,16 +115,16 @@ The project is intentionally organized around three conceptual layers: Input, Pr
 
 ```
 agent.py     -> Main orchestrator and background scheduler
+controllers/ -> Orchestrated steps (ingress_controller.py, core_controller.py)
 clients/     -> API adapters (reddit_client.py, gemini_client.py)
 services/    -> Business logic (core_service.py, ingress_service.py)
-pipelines/   -> Orchestrated steps (ingress_pipeline.py, core_pipeline.py)
 handlers/    -> High-level data handlers (reddit_handler.py)
 database/    -> Models + DB setup (SQLAlchemy)
 utils/       -> Shared helpers, logging, templates
 config/      -> System Settings
 ```
 
-Why this mapping? It keeps thin API code in `clients/`, the reasoning and validation in `services/` and `pipelines/`, and final storage/export logic in `services/egress_service.py`.
+Why this mapping? It keeps thin API code in `clients/`, the reasoning and validation in `services/`, and orchestration in `controllers/`.
 
 ## 6. Tech Stack (Only What Matters)
 
@@ -185,7 +185,7 @@ The main entry point is the scheduler:
 python agent.py
 ```
 
-This will start the background process that runs the full discovery pipeline every 2 weeks. For manual runs or testing, you can execute individual pipeline functions via Python.
+This will start the background process that runs the full discovery pipeline every 2 weeks. For manual runs or testing, you can execute `python main.py`.
 
 
 ## 8. What This Is Not
